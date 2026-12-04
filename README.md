@@ -9,8 +9,8 @@
 [![Markdown](https://img.shields.io/badge/Skill-Markdown-000000?style=flat&logo=markdown&logoColor=white)](lattes-atualizar/SKILL.md)
 [![Browser](https://img.shields.io/badge/browser-takeover_humano-orange.svg)](#-navegação-e-captcha)
 
-[![Testes](https://img.shields.io/badge/testes-21%2F21-brightgreen.svg)](tests/)
-[![Dependências](https://img.shields.io/badge/leitor-biblioteca_padrão-brightgreen.svg)](lattes-atualizar/scripts/inspect_xlsx.py)
+[![Testes](https://img.shields.io/badge/testes-25%2F25-brightgreen.svg)](tests/)
+[![Dependências](https://img.shields.io/badge/leitor-defusedxml-brightgreen.svg)](lattes-atualizar/scripts/inspect_xlsx.py)
 [![Segredos](https://img.shields.io/badge/segredos-fora_do_Git-yellow.svg)](#-segurança)
 [![Licença](https://img.shields.io/badge/licença-não_definida-lightgrey.svg)](#-licença)
 
@@ -169,7 +169,7 @@ flowchart LR
 | [`lattes-atualizar/references/planilha.md`](lattes-atualizar/references/planilha.md) | Interpretação das células, estados e rastreabilidade |
 | [`lattes-atualizar/references/categorias.md`](lattes-atualizar/references/categorias.md) | Regras de classificação das atividades |
 | [`lattes-atualizar/references/browser.md`](lattes-atualizar/references/browser.md) | Navegação, CAPTCHA, MFA e takeover humano |
-| [`lattes-atualizar/scripts/inspect_xlsx.py`](lattes-atualizar/scripts/inspect_xlsx.py) | Leitor XLSX somente com biblioteca padrão |
+| [`lattes-atualizar/scripts/inspect_xlsx.py`](lattes-atualizar/scripts/inspect_xlsx.py) | Leitor XLSX com parser XML protegido |
 | [`lattes-atualizar/scripts/reconcile_xlsx.py`](lattes-atualizar/scripts/reconcile_xlsx.py) | Escrita segura em cópia XLSX aprovada |
 | [`lattes-atualizar/scripts/create_batch_manifest.py`](lattes-atualizar/scripts/create_batch_manifest.py) | Manifesto JSON do lote aprovado |
 | [`lattes-atualizar/scripts/inspect_lattes_xml.py`](lattes-atualizar/scripts/inspect_lattes_xml.py) | Leitura da exportação XML/ZIP do Lattes |
@@ -229,7 +229,7 @@ Preserve a planilha original dos usuários. Toda reconciliação deve gerar uma 
 | Python | 3.10 ou superior |
 | Sistema | Windows recomendado |
 | Harness | Claude Code, Codex, OpenCode ou leitura explícita de `SKILL.md` |
-| XLSX | Biblioteca `openpyxl` para reconciliação |
+| XML/XLSX | `defusedxml` para leitura protegida e `openpyxl` para reconciliação |
 | Navegação | Playwright com Chrome, Edge ou Firefox opcional |
 | Dados | Planilha própria, comprovantes legítimos e acesso ao currículo |
 
@@ -275,18 +275,18 @@ Se já tem o repositório clonado, use a pasta desse clone. O ZIP `lattes-atuali
 
 #### 3. Preparar o Python do projeto
 
-Crie um ambiente isolado e instale a biblioteca usada na escrita de cópias XLSX:
+Crie um ambiente isolado e instale as bibliotecas para leitura protegida de XML/XLSX e escrita de cópias XLSX:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install openpyxl
+.\.venv\Scripts\python.exe -m pip install openpyxl defusedxml==0.7.1
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -c "import openpyxl; print('Dependência XLSX OK')"
+.\.venv\Scripts\python.exe -c "import openpyxl, defusedxml; print('Dependência XLSX OK')"
 ```
 
 Execute um comando por vez e só avance se não houver erro. Ao final, espere `No broken requirements found.` e `Dependência XLSX OK`. Se `.venv` já existe e funciona, reutilize-a. Não é necessário ativar o ambiente ou alterar a política de execução do PowerShell: os comandos chamam seu Python diretamente.
 
-Para apenas ler uma planilha, `inspect_xlsx.py` usa a biblioteca padrão. Para navegação com os scripts, instale também os componentes opcionais:
+Para ler XML ou XLSX, os scripts usam `defusedxml`, instalado no comando anterior, para bloquear entidades XML maliciosas. Não há alternativa automática com parser desprotegido. Para navegação com os scripts, instale também os componentes opcionais:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install playwright
@@ -412,7 +412,7 @@ Se não houver navegador compatível ou a automação bloquear, a entrega possí
 | Pasta `lattes-atualizar\lattes-atualizar` duplicada | Abra o destino no Explorador, preserve a instalação antiga renomeando-a como backup e repita o passo 4. `SKILL.md` deve ficar diretamente na pasta de destino. |
 | Destino já existe, mas a conferência retorna `False` | Preserve a pasta existente como backup e repita a instalação completa. Não mescle pacotes incompletos. |
 | Skill não aparece no assistente | Reabra o aplicativo, inicie nova conversa e use a leitura explícita do passo 5. |
-| `No module named openpyxl` ou `playwright` | Instale pelo `.\.venv\Scripts\python.exe -m pip` e use esse mesmo Python para os scripts. |
+| `No module named openpyxl`, `defusedxml` ou `playwright` | Instale pelo `.\.venv\Scripts\python.exe -m pip` e use esse mesmo Python para os scripts. |
 | `Activate.ps1` bloqueado | Este roteiro não precisa de ativação; use o executável da `.venv` diretamente. |
 | Executável do navegador não encontrado | Execute `.\.venv\Scripts\python.exe -m playwright install chromium` no ambiente do projeto. |
 | Saída já existe | Escolha outro nome de saída. Os scripts protegem arquivos existentes contra sobrescrita. |
@@ -422,7 +422,7 @@ Se não houver navegador compatível ou a automação bloquear, a entrega possí
 
 #### Atualizar ou remover a instalação
 
-Para atualizar, baixe a versão nova em outra pasta, compare com a atual e preserve alterações locais. Feche o assistente, renomeie a pasta instalada para um backup fora do diretório de skills e execute os passos 4 a 6 com a nova origem. Assim não ficam scripts antigos misturados com novos. Não mova suas planilhas para dentro da pasta instalada.
+Para atualizar, baixe a versão nova em outra pasta, compare com a atual e preserve alterações locais. Feche o assistente, renomeie a pasta instalada para um backup fora do diretório de skills e atualize as dependências do passo 3 e execute os passos 4 a 6 com a nova origem. Assim não ficam scripts antigos misturados com novos. Não mova suas planilhas para dentro da pasta instalada.
 
 Para desinstalar, feche o assistente e remova pelo Explorador somente a pasta `lattes-atualizar` do destino escolhido. Os dados de atendimento ficam na pasta de trabalho e devem ser preservados conforme sua necessidade.
 
@@ -621,7 +621,7 @@ O contrato completo está em [`lattes-atualizar/references/planilha.md`](lattes-
 
 A pipeline em `.github/workflows/aios-ci.yml` executa Qualidade → Segurança → Testes → Build → Resultado final. O contrato de comandos fica em `.aios/pipeline.json`. O gate final falha também quando uma etapa é cancelada ou pulada. O empacotamento gera `.work/build/lattes-atualizar.zip`, sem publicar release.
 
-Segurança inclui detecção local de segredos, auditoria das dependências declaradas em `.aios/requirements-runtime.txt` e Bandit com bloqueio para severidade média ou alta. Na implantação inicial da CI, o Bandit identificou uso de `ElementTree.fromstring` nos leitores XML/XLSX (B314). Esses achados preexistentes continuam pendentes de tratamento e bloqueiam a etapa de segurança; os testes locais aprovados não significam pipeline integralmente aprovada.
+Segurança inclui detecção local de segredos, auditoria das dependências declaradas em `.aios/requirements-runtime.txt` e Bandit com bloqueio para severidade média ou alta. Os leitores XML/XLSX usam [defusedxml](https://github.com/tiran/defusedxml) para bloquear entidades internas e externas. A suíte inclui regressões com entradas maliciosas e exportações válidas; o gate de segurança permanece bloqueante.
 
 Execute:
 
@@ -663,7 +663,7 @@ Limitações:
 - [x] Pacote portável da skill
 - [x] Contrato da planilha
 - [x] Critérios de classificação
-- [x] Leitor XLSX sem dependências externas
+- [x] Leitor XLSX com proteção contra entidades XML
 - [x] Cenários de aceitação
 - [x] Política segura de CAPTCHA e MFA
 - [x] Simulação animada e interativa
