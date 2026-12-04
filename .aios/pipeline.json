@@ -9,13 +9,13 @@
       "python -m pip install -r .aios/requirements-ci.txt"
     ],
     "quality": [
-      "python -m ruff check --select E9,F63,F7,F82 lattes-atualizar/scripts tests .aios",
-      "python -m compileall -q lattes-atualizar/scripts .aios"
+      "python -m ruff check --select E9,F63,F7,F82 instalar.py scripts/check_installation.py lattes-atualizar/scripts tests .aios",
+      "python -m compileall -q instalar.py scripts/check_installation.py lattes-atualizar/scripts .aios"
     ],
     "security": [
       "python .aios/check_secrets.py",
       "python -m pip_audit -r .aios/requirements-runtime.txt",
-      "python -m bandit -r lattes-atualizar/scripts .aios -ll"
+      "python -m bandit -r instalar.py scripts/check_installation.py lattes-atualizar/scripts .aios -ll"
     ],
     "tests": [
       "python -m unittest discover -s tests -v"

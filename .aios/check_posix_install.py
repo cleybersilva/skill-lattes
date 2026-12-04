@@ -1,4 +1,4 @@
-"""Executa o roteiro Linux/macOS do README em uma pasta temporária isolada."""
+"""Executa o roteiro Linux/macOS do guia detalhado em uma pasta temporária isolada."""
 import hashlib
 import json
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 root = Path(__file__).resolve().parents[1]
-blocks = re.findall(r'```bash\n(.*?)```', (root / 'README.md').read_text(encoding='utf-8'), re.S)
+blocks = re.findall(r'```bash\n(.*?)```', (root / 'docs/instalacao-detalhada.md').read_text(encoding='utf-8'), re.S)
 steps = {}
 for block in blocks:
     match = re.match(r'# lattes-check: (\w+)\n', block)
@@ -18,7 +18,7 @@ for block in blocks:
             raise SystemExit(f'Etapa duplicada: {match[1]}')
         steps[match[1]] = block
 if set(steps) != {'environment', 'install', 'read', 'prepare', 'browser'}:
-    raise SystemExit('Etapas verificáveis do README ausentes ou inesperadas.')
+    raise SystemExit('Etapas verificáveis do guia detalhado ausentes ou inesperadas.')
 
 with tempfile.TemporaryDirectory(prefix='lattes install ') as directory:
     workspace = Path(directory)
@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix='lattes install ') as directory:
         script = workspace / f'{name}.sh'
         script.write_text(steps[name].replace('$HOME/.codex/skills/lattes-atualizar',
                                              str(installed)), encoding='utf-8')
-        print(f'Validando etapa do README: {name}', flush=True)
+        print(f'Validando etapa do guia detalhado: {name}', flush=True)
         subprocess.run(['bash', '-e', str(script)], cwd=workspace, check=True)
     if (installed / 'lattes-atualizar').exists():
         raise SystemExit('A repetição da instalação criou pasta duplicada.')
