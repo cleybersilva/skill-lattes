@@ -21,5 +21,7 @@ jobs:
           python-version: "3.12"
       - name: Executar contrato do projeto
         run: python .aios/ci_runner.py tests
-      - name: Validar instalação Linux e macOS do README
+      - name: Validar instalador simplificado
+        run: python scripts/check_installation.py
+      - name: Validar guia manual Linux e macOS
         run: python .aios/check_posix_install.py
