@@ -1,0 +1,45 @@
+name: CI sequencial
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  quality:
+    name: "Stage 1/5 · Qualidade"
+    uses: ./.github/workflows/aios-01-quality.yml
+  security:
+    name: "Stage 2/5 · Segurança"
+    needs: quality
+    uses: ./.github/workflows/aios-02-security.yml
+  tests:
+    name: "Stage 3/5 · Testes"
+    needs: security
+    uses: ./.github/workflows/aios-03-tests.yml
+  build:
+    name: "Stage 4/5 · Build"
+    needs: tests
+    uses: ./.github/workflows/aios-04-build.yml
+  summary:
+    name: "Stage 5/5 · Pipeline concluída"
+    needs: [quality, security, tests, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exigir sucesso de todas as etapas
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          SECURITY: ${{ needs.security.result }}
+          TESTS: ${{ needs.tests.result }}
+          BUILD: ${{ needs.build.result }}
+        shell: bash
+        run: |
+          for result in "$QUALITY" "$SECURITY" "$TESTS" "$BUILD"; do
+            echo "Stage: $result" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$result" != success ]; then exit 1; fi
+          done

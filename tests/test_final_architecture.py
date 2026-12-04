@@ -20,6 +20,19 @@ def load(name):
 
 
 class FinalArchitectureTests(unittest.TestCase):
+    def test_execute_requires_human_confirmation_before_browser(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / 'manifest.json'
+            manifest.write_text(json.dumps({'schema': 'lattes-batch-v1', 'items': []}))
+            result = subprocess.run([
+                sys.executable,
+                str(ROOT / 'lattes-atualizar/scripts/lattes_browser_adapter.py'),
+                str(manifest), '--execute', '--output', str(Path(directory) / 'result.json'),
+            ], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('--confirm-human', result.stderr)
+            self.assertNotIn('Traceback', result.stderr)
+
     def test_browser_adapter_builds_safe_plan_and_requires_authorization(self):
         module = load("lattes_browser_adapter.py")
         manifest = {

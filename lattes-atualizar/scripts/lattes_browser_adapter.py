@@ -140,7 +140,7 @@ def main() -> int:
     if not args.execute:
         report = {"mode": "dry-run", "plan": plan}
     else:
-        if not args.confirm-human:
+        if not args.confirm_human:
             parser.error("Execução real exige --confirm-human.")
         if not args.url:
             parser.error("Execução real exige --url.")
