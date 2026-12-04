@@ -227,7 +227,7 @@ Preserve a planilha original dos usuários. Toda reconciliação deve gerar uma 
 | Componente | Requisito |
 | --- | --- |
 | Python | 3.10 ou superior |
-| Sistema | Windows recomendado |
+| Sistema | Windows, Linux ou macOS; veja o roteiro correspondente |
 | Harness | Claude Code, Codex, OpenCode ou leitura explícita de `SKILL.md` |
 | XML/XLSX | `defusedxml` para leitura protegida e `openpyxl` para reconciliação |
 | Navegação | Playwright com Chrome, Edge ou Firefox opcional |
@@ -426,7 +426,7 @@ Para atualizar, baixe a versão nova em outra pasta, compare com a atual e prese
 
 Para desinstalar, feche o assistente e remova pelo Explorador somente a pasta `lattes-atualizar` do destino escolhido. Os dados de atendimento ficam na pasta de trabalho e devem ser preservados conforme sua necessidade.
 
-### Outros assistentes, Linux e macOS
+### Destinos para outros assistentes
 
 Para Claude Code ou OpenCode, use o cliente já instalado e autenticado e ajuste `$destinoSkill` no passo 4 conforme a tabela. O teste do passo 6 deve usar o mesmo destino em `$leitorSkill`. A leitura explícita do passo 5 também pode ser usada nesses clientes.
 
@@ -436,21 +436,194 @@ Para Claude Code ou OpenCode, use o cliente já instalado e autenticado e ajuste
 | Claude Code | `~/.claude/skills/lattes-atualizar/` |
 | OpenCode | `~/.config/opencode/skills/lattes-atualizar/` |
 
-Linux e macOS:
+### Linux e macOS: do download ao primeiro uso
+
+Este roteiro é independente do Windows. Use o **Terminal** (Bash no Linux ou Zsh/Bash no macOS), execute os blocos na ordem e pare se algum comando falhar. A skill precisa de um assistente com acesso a arquivos locais; copiá-la não abre um aplicativo nem atualiza o Lattes.
+
+#### 1. Preparar Python e o assistente
+
+- **Ubuntu/Debian:** confira `python3 --version`. Se faltar Python ou o módulo `venv`, instale pelos pacotes da distribuição, com autorização administrativa:
 
 ```bash
-mkdir -p ~/.codex/skills
-cp -R lattes-atualizar ~/.codex/skills/lattes-atualizar
+sudo apt update
+sudo apt install python3 python3-venv python3-pip
 ```
 
-Sem instalação automática:
+- **Outras distribuições Linux:** use o gerenciador da distribuição para instalar Python 3.10 ou superior, pip e suporte a venv. Os comandos `apt` acima são específicos de Ubuntu/Debian.
+- **macOS:** instale Python 3.10 ou superior pelo [instalador oficial](https://www.python.org/downloads/macos/), seguindo o [guia para macOS](https://docs.python.org/3/using/mac.html). Se já tem um Python compatível, reutilize-o. Reabra o Terminal após instalar.
+- **Assistente:** para o Codex no Linux ou macOS, instale e autentique a [CLI oficial](https://developers.openai.com/codex/cli/) conforme seu guia. Confira `codex --version`. No macOS, também pode usar o aplicativo com acesso à pasta local. Claude Code e OpenCode já instalados podem usar os destinos da tabela acima. Faça login pela interface oficial, nunca envie senha na conversa.
+
+Confira o Python antes de continuar:
+
+```bash
+python3 --version
+python3 -c 'import sys, venv; assert sys.version_info >= (3, 10), "É necessário Python 3.10 ou superior"; print("Python e venv OK")'
+```
+
+**Resultado esperado:** versão compatível e `Python e venv OK`. Não altere o Python do sistema nem use `sudo pip`: o próximo passo instala as dependências em uma `.venv` do projeto.
+
+#### 2. Baixar o projeto e entrar na pasta
+
+No [repositório](https://github.com/cleybersilva/skill-lattes), selecione **Code > Download ZIP**. Extraia pelo gerenciador de arquivos do Linux ou pelo Finder no macOS. Abra a pasta extraída que contém `README.md`, `lattes-atualizar` e `examples`.
+
+No Terminal, substitua o caminho de exemplo pelo caminho dessa pasta (mantenha as aspas se houver espaços):
+
+```bash
+cd "$HOME/Downloads/skill-lattes-main"
+test -f lattes-atualizar/SKILL.md && test -f examples/Planilha-Padrao-Zerada-Lattes.xlsx && printf 'Pasta correta\n'
+```
+
+**Resultado esperado:** `Pasta correta`. Se não aparecer, localize a pasta interna correta antes de continuar. Quem já clonou o repositório pode usar o clone. Mantenha o Terminal nessa pasta para todos os passos seguintes.
+
+#### 3. Criar o ambiente e instalar as dependências
+
+```bash
+# lattes-check: environment
+python3 -m venv .venv
+./.venv/bin/python -m pip install openpyxl defusedxml==0.7.1
+./.venv/bin/python -m pip check
+./.venv/bin/python -c 'import openpyxl, defusedxml; print("Dependências XML/XLSX OK")'
+```
+
+**Resultado esperado:** `No broken requirements found.` e `Dependências XML/XLSX OK`. Não é preciso ativar o ambiente. Se já houver uma `.venv` funcional criada neste sistema, reutilize-a e execute os comandos de instalação e conferência. Uma `.venv` copiada do Windows ou de outro computador precisa ser recriada localmente; preserve-a como backup antes de criar a nova.
+
+#### 4. Instalar a skill sem duplicar pastas
+
+O bloco abaixo usa o destino pessoal do Codex. Para outro assistente, ajuste a linha `destinoSkill` conforme a tabela anterior. Execute o bloco inteiro:
+
+```bash
+# lattes-check: install
+(
+    set -eu
+    origemSkill="$PWD/lattes-atualizar"
+    destinoSkill="$HOME/.codex/skills/lattes-atualizar"
+    test -f "$origemSkill/SKILL.md" || { printf 'Entre na pasta correta do projeto.\n' >&2; exit 1; }
+    if [ -e "$destinoSkill" ]; then
+        printf 'Destino já existe; conferindo a instalação sem copiar novamente.\n'
+    else
+        mkdir -p "$(dirname "$destinoSkill")"
+        cp -R "$origemSkill" "$destinoSkill"
+    fi
+    for arquivo in SKILL.md references/planilha.md scripts/inspect_xlsx.py; do
+        test -f "$destinoSkill/$arquivo" || { printf 'Arquivo ausente: %s\n' "$arquivo" >&2; exit 1; }
+    done
+    printf 'Arquivos da skill conferidos em: %s\n' "$destinoSkill"
+)
+```
+
+**Resultado esperado:** `Arquivos da skill conferidos em: ...`. Uma instalação existente incompleta deve ser preservada como backup fora do diretório de skills antes de repetir a cópia. O arquivo `SKILL.md` precisa ficar diretamente em `lattes-atualizar`, sem uma segunda pasta `lattes-atualizar` dentro dela.
+
+#### 5. Abrir o assistente e carregar as instruções
+
+Feche e reabra o assistente após a cópia. Na CLI, execute `codex` no Terminal que está na pasta do projeto; no aplicativo, selecione essa pasta. Inicie uma nova conversa e envie:
 
 ```text
-Leia lattes-atualizar/SKILL.md e siga suas referências para revisar
-o currículo a partir da planilha e dos comprovantes fornecidos.
+Leia lattes-atualizar/SKILL.md nesta pasta e siga suas referências.
+Confirme a leitura e resuma o fluxo obrigatório.
+Estou no Linux/macOS. Use .venv/bin/python para executar os scripts.
+Por enquanto, não acesse nem altere o Lattes.
 ```
 
-No Linux/macOS, faça a cópia acima somente se o destino ainda não existir. Para atualizar, preserve a versão anterior antes de copiar. Os passos de auditoria e aprovação são os mesmos.
+**Resultado esperado:** confirmação da leitura e resumo de inventário, conciliação, comprovação, proposta, aprovação, execução, verificação, reconciliação e relatório. A leitura explícita funciona também quando a descoberta automática da skill não ocorre. Se o assistente não tiver acesso à pasta, corrija o acesso antes de enviar dados reais.
+
+#### 6. Testar a leitura instalada com o modelo fictício
+
+Volte ao Terminal na pasta do projeto. Se escolheu outro assistente, ajuste `leitorSkill` para o mesmo destino do passo 4:
+
+```bash
+# lattes-check: read
+(
+    set -eu
+    leitorSkill="$HOME/.codex/skills/lattes-atualizar/scripts/inspect_xlsx.py"
+    saidaTeste="$PWD/.work/inventario-teste-$(./.venv/bin/python -c 'import uuid; print(uuid.uuid4().hex)').json"
+    ./.venv/bin/python "$leitorSkill" examples/Planilha-Padrao-Zerada-Lattes.xlsx --output "$saidaTeste"
+    ./.venv/bin/python -c 'import json, sys; from pathlib import Path; data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")); print("Abas:", ", ".join(sheet["name"] for sheet in data["sheets"]))' "$saidaTeste"
+    printf 'Inventário salvo em: %s\n' "$saidaTeste"
+)
+```
+
+**Resultado esperado:** `3 aba(s) extraída(s). Origem preservada.`, nomes das abas e caminho do JSON. O nome único permite repetir o teste. Envie depois ao assistente:
+
+```text
+Use lattes-atualizar para inspecionar examples/Planilha-Padrao-Zerada-Lattes.xlsx.
+A aba Exemplo fictício é somente demonstração. Ignore linhas vazias.
+Explique quais campos preencher e quais comprovantes separar.
+Não acesse o CNPq nem altere o modelo.
+```
+
+A instalação básica está conferida quando o leitor funciona e o assistente aplica as instruções ao modelo. O teste não confirma gravação autenticada no Lattes.
+
+#### 7. Preparar o atendimento e pedir a auditoria
+
+```bash
+# lattes-check: prepare
+(
+    set -eu
+    pastaAtendimento="$PWD/.work/atendimento-$(./.venv/bin/python -c 'import uuid; print(uuid.uuid4().hex)')"
+    mkdir -p "$pastaAtendimento/comprovantes"
+    cp examples/Planilha-Padrao-Zerada-Lattes.xlsx "$pastaAtendimento/Minhas-atividades.xlsx"
+    printf 'Pasta do atendimento: %s\n' "$pastaAtendimento"
+)
+```
+
+Abra a cópia em um editor compatível com XLSX (por exemplo, LibreOffice Calc ou Excel para macOS), preencha a aba de trabalho e salve mantendo o formato XLSX. Feche a planilha antes da reconciliação. Não transforme os registros fictícios em atividades reais. Se já tem uma planilha, preserve o original e informe seu caminho. Coloque os comprovantes autorizados na pasta criada e forneça XML/ZIP do currículo atual, se disponível.
+
+Envie ao assistente, substituindo os campos entre colchetes:
+
+```text
+Use lattes-atualizar. A planilha está em [caminho completo], os comprovantes
+em [pasta] e o currículo atual em [XML/ZIP ou link]. O titular e o identificador
+são [informar]. Faça auditoria sem gravação no Lattes. Liste existentes,
+divergentes, novos, indeterminados e pendências, com fontes por campo.
+Apresente a proposta e aguarde minha aprovação antes de alterar o currículo.
+Use .venv/bin/python. Preserve os arquivos originais.
+```
+
+Forneça dados ao serviço de IA somente com autorização do titular. Sem currículo atual acessível, a conciliação fica pendente. A proposta preparada ainda não representa atualização do Lattes.
+
+#### 8. Navegação opcional, aprovação e entrega
+
+Para usar os scripts de navegador, instale Playwright e seu Chromium:
+
+```bash
+# lattes-check: browser
+./.venv/bin/python -m pip install playwright
+./.venv/bin/python -m playwright install chromium
+./.venv/bin/python -m pip check
+./.venv/bin/python -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); b = p.chromium.launch(headless=True); page = b.new_page(); page.set_content("<title>Teste local</title>"); assert page.title() == "Teste local"; b.close(); p.stop(); print("Chromium local OK")'
+```
+
+**Resultado esperado:** `Chromium local OK`. O teste usa uma página em memória, sem acessar o Lattes. No Linux, se faltarem bibliotecas do sistema, consulte os [requisitos e dependências do Playwright](https://playwright.dev/python/docs/browsers#install-system-dependencies). Em distribuição suportada, `./.venv/bin/python -m playwright install-deps chromium` instala essas bibliotecas e pode exigir autorização administrativa. Reexecute o teste depois. Esse comando de dependências do sistema não é necessário no macOS.
+
+Para navegação humana, é necessária uma sessão gráfica local. Servidores Linux sem interface gráfica podem executar a auditoria e o teste headless, mas não oferecem uma janela para resolver CAPTCHA. A detecção de executáveis do script `live_lattes_session.py` contém caminhos Windows; no Linux/macOS, use `--browser auto` com o Chromium instalado pelo Playwright. Não dependa da descoberta automática de Chrome/Edge do sistema.
+
+Após a proposta aprovada, o assistente deve gerar o manifesto e executar primeiro `lattes_browser_adapter.py` em dry-run. Nos comandos técnicos deste README, substitua `python` por `./.venv/bin/python`. A execução real exige sessão e campos conferidos, aprovação do lote e confirmação humana para `--execute --confirm-human`; o adapter não herda automaticamente o login do script de sessão. Se a integração não estiver disponível, use a proposta para preenchimento manual.
+
+Faça login, CAPTCHA e MFA pessoalmente, confirme o retorno ao assistente e confira cada registro reaberto após salvar. Confirme separadamente envio/publicação. A reconciliação deve usar `reconcile_xlsx.py` em uma nova cópia XLSX e marcar somente itens verificados. Encerre recebendo o caminho dessa cópia e um relatório por item com o que foi preparado, salvo, verificado, publicado e o que ficou pendente. Na retomada, confira os registros antes de repetir gravações.
+
+#### Problemas comuns no Linux e macOS
+
+| Sintoma | Como continuar |
+| --- | --- |
+| `python3: command not found`, versão antiga ou `No module named venv` | Instale Python compatível e o suporte a venv conforme o passo 1. |
+| `externally-managed-environment` | Use `./.venv/bin/python -m pip`; não instale no Python do sistema nem use `--break-system-packages`. |
+| `.venv/bin/python` ausente | Volte à pasta correta e crie a venv nesse sistema. Não reutilize a `.venv/Scripts` do Windows. |
+| Erro de certificado no pip no macOS | Para Python instalado por python.org, execute `Install Certificates.command` na pasta da versão em `/Applications/Python ...`, conforme o guia oficial. Não desative a verificação TLS. |
+| Permissão negada ao copiar | Confira se o destino pertence ao seu usuário. Não execute o assistente ou a instalação da skill com `sudo`. |
+| Skill não encontrada | Confira o destino do passo 4, reabra o assistente e use a leitura explícita do passo 5. |
+| Biblioteca Python ausente | Repita a instalação pelo Python da `.venv`, incluindo `defusedxml`. |
+| Chromium não abre | Confira as dependências de sistema no Linux e reinstale o navegador após atualizar Playwright. |
+| Erro de display em servidor remoto | Use auditoria local/headless ou uma sessão gráfica autorizada para interação humana. |
+| Caminho com espaços não encontrado | Mantenha caminhos entre aspas; os exemplos não exigem renomear pastas. |
+| Saída já existe ou XLSX aberto | Escolha uma saída nova e feche o editor de planilhas. Nunca sobrescreva o original. |
+
+#### Atualizar, remover e conferir o encerramento
+
+Para atualizar, baixe a nova versão em outra pasta, preserve mudanças locais, feche o assistente e mova a instalação anterior para um backup fora do diretório de skills pelo gerenciador de arquivos/Finder. Refaça os passos 3 a 6 com a origem nova. Atualize Playwright e seus navegadores se usar a etapa opcional. Se algo falhar, restaure o backup e confira novamente as dependências.
+
+Para desinstalar, remova pelo gerenciador de arquivos/Finder somente a pasta `lattes-atualizar` do destino escolhido na tabela. Os documentos e relatórios ficam na pasta de atendimento; não os remova junto com a skill.
+
+O roteiro básico termina com os arquivos instalados, o ambiente validado, um JSON de teste e o assistente lendo as instruções. O atendimento termina com a cópia reconciliada e o relatório, ou com uma proposta e pendências explícitas quando não houve gravação. Instalar a skill não publica currículo.
 
 ## 💡 Uso
 
@@ -618,6 +791,8 @@ O contrato completo está em [`lattes-atualizar/references/planilha.md`](lattes-
 | [Notebook](treinamento-lattes.ipynb) | Treinamento local com dados fictícios |
 
 ## 🧪 Testes
+
+A etapa de testes roda em Linux e macOS e também executa os blocos de instalação, cópia repetida, leitura, preparação e Chromium local deste README em uma pasta temporária. Ela não autentica no assistente nem no Lattes.
 
 A pipeline em `.github/workflows/aios-ci.yml` executa Qualidade → Segurança → Testes → Build → Resultado final. O contrato de comandos fica em `.aios/pipeline.json`. O gate final falha também quando uma etapa é cancelada ou pulada. O empacotamento gera `.work/build/lattes-atualizar.zip`, sem publicar release.
 

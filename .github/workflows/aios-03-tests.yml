@@ -5,7 +5,11 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -17,3 +21,5 @@ jobs:
           python-version: "3.12"
       - name: Executar contrato do projeto
         run: python .aios/ci_runner.py tests
+      - name: Validar instalação Linux e macOS do README
+        run: python .aios/check_posix_install.py
