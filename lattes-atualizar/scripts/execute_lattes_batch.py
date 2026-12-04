@@ -1,6 +1,7 @@
 """Orquestra execução, verificação e reconciliação de um lote aprovado."""
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -10,34 +11,69 @@ except ImportError:
     load_workbook = None
 
 
+ALLOWED_VALUE_TYPES = (str, int, float, bool, type(None))
+MAX_CHANGES = 1000
+
+
+def _valid_cell(cell: str) -> None:
+    from openpyxl.utils.cell import coordinate_from_string
+
+    column, row = coordinate_from_string(cell)
+    if row < 1:
+        raise ValueError(f"Célula inválida: {cell}")
+
+
 def reconcile_verified(source: Path, output: Path, verified_items: list[dict]) -> dict:
     if load_workbook is None:
         raise RuntimeError("Instale openpyxl.")
+    if not isinstance(verified_items, list):
+        raise ValueError("verified_items deve ser uma lista.")
     source = source.resolve()
     output = output.resolve()
+    if output.suffix.lower() != ".xlsx":
+        raise ValueError("O arquivo de saída deve ser XLSX.")
     if output.exists() or output == source:
         raise ValueError("Escolha uma cópia XLSX nova.")
+    if not source.is_file():
+        raise FileNotFoundError(f"Planilha origem não encontrada: {source}")
 
-    import shutil
     shutil.copy2(source, output)
     workbook = load_workbook(output)
     changes = []
-    for item in verified_items:
-        if item.get("state") != "verificado":
-            continue
-        for change in item.get("xlsx_changes", []):
-            sheet = workbook[change["sheet"]]
-            before = sheet[change["cell"]].value
-            sheet[change["cell"]] = change["value"]
-            changes.append({
-                "sheet": change["sheet"],
-                "cell": change["cell"],
-                "before": before,
-                "after": change["value"],
-                "key": item["key"],
-            })
-    workbook.save(output)
-    workbook.close()
+    total = 0
+    try:
+        for item in verified_items:
+            if not isinstance(item, dict) or item.get("state") != "verificado":
+                continue
+            for change in item.get("xlsx_changes", []):
+                if total >= MAX_CHANGES:
+                    raise RuntimeError("Limite de alterações por lote excedido.")
+                if not isinstance(change, dict):
+                    raise ValueError("Cada xlsx_change deve ser um objeto.")
+                sheet_name = change.get("sheet")
+                cell = change.get("cell")
+                value = change.get("value")
+                if not isinstance(sheet_name, str) or sheet_name not in workbook.sheetnames:
+                    raise ValueError(f"Planilha inválida ou inexistente: {sheet_name!r}")
+                if not isinstance(cell, str):
+                    raise ValueError(f"Célula inválida: {cell!r}")
+                _valid_cell(cell)
+                if not isinstance(value, ALLOWED_VALUE_TYPES):
+                    raise ValueError(f"Valor não permitido na célula {cell}: {value!r}")
+                sheet = workbook[sheet_name]
+                before = sheet[cell].value
+                sheet[cell] = value
+                changes.append({
+                    "sheet": sheet_name,
+                    "cell": cell,
+                    "before": before,
+                    "after": value,
+                    "key": item.get("key"),
+                })
+                total += 1
+        workbook.save(output)
+    finally:
+        workbook.close()
     return {"output": str(output), "changes": changes}
 
 

@@ -2,5 +2,32 @@
 __pycache__/
 *.pyc
 .venv/
+.ruff_cache/
 .ipynb_checkpoints/
 CONTEXTO.md
+
+# Segredos locais: nunca versionar.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.p8
+*.pfx
+*.kdbx
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Estruturas pessoais/globais do AIOS: nunca versionar dentro deste repo.
+.claude/
+.codex/
+.opencode/
+.config/
+.memory/
+.basic-memory/
+basic-memory/
+AI-Engineering-OS/
+.aios-local/
