@@ -1,9 +1,9 @@
-"""Extrai células XLSX em JSON sem dependências e sem modificar a origem."""
+"""Extrai células XLSX em JSON com XML protegido, sem modificar a origem."""
 import argparse
 import hashlib
 import json
 import posixpath
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
 

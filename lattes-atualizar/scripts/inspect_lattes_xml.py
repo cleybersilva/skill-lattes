@@ -3,7 +3,7 @@ import argparse
 import json
 import zipfile
 from pathlib import Path
-from xml.etree import ElementTree as ET
+from defusedxml import ElementTree as ET
 
 
 def xml_bytes(path: Path) -> bytes:

@@ -11,7 +11,7 @@ Trabalhe em português do Brasil. Use a planilha fornecida como controle de trab
 
 Identifique o arquivo, o titular/identificador do currículo e o escopo pedido: auditoria, preparação ou execução. Faça a análise local disponível antes de pedir dados faltantes. Caminhos são parâmetros, nunca dependem da máquina onde esta skill foi criada.
 
-Use as ferramentas disponíveis no harness: leitura de arquivos/planilhas, navegação autenticada e pesquisa. Nenhum MCP específico é obrigatório. Sem navegador, entregue o plano e os dados para preenchimento manual; sem leitor XLSX, use `scripts/inspect_xlsx.py` com Python 3, somente biblioteca padrão. Esse script apenas lê o arquivo e gera JSON, não altera o XLSX nem o Lattes.
+Use as ferramentas disponíveis no harness: leitura de arquivos/planilhas, navegação autenticada e pesquisa. Nenhum MCP específico é obrigatório. Sem navegador, entregue o plano e os dados para preenchimento manual; sem leitor XLSX, use `scripts/inspect_xlsx.py` com Python 3 e `defusedxml` instalado (`python -m pip install defusedxml==0.7.1`). Esse script apenas lê o arquivo e gera JSON, não altera o XLSX nem o Lattes.
 
 Quando o harness oferecer Browser Use, navegador remoto com CDP ou navegador controlado com perfil já autenticado, use-os somente como transporte de navegação. Leia [browser.md](references/browser.md) antes da primeira execução. Respeite limites de domínio, perfil, sessão e autorização do usuário.
 
